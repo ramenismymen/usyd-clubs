@@ -278,10 +278,10 @@
     <div class="filter-group">
       <span class="filter-label">Status</span>
       <div class="chips" id="typeChips">
-        <button class="chip active" data-type="">All</button>
         <button class="chip" data-type="Club (Registered)">Registered</button>
         <button class="chip" data-type="Club (Unregistered)">Unregistered</button>
         <button class="chip" data-type="Club (Inactive)">Inactive</button>
+        <button class="chip chip-clear" id="typeClear" style="display:none;border-color:#dc2626;color:#dc2626">✕ Clear</button>
       </div>
     </div>
 
@@ -316,7 +316,7 @@ let state = {
   category: '',
   fee: 'all',
   country: '',
-  type: '',
+  types: new Set(),
   sort: 'name_asc',
 };
 
@@ -376,8 +376,8 @@ function filter(clubs) {
     if (state.fee === 'paid' && c.fee_min === 0) return false;
     // country
     if (state.country && !c.countries.includes(state.country)) return false;
-    // type
-    if (state.type && c.type !== state.type) return false;
+    // type (multi-select — show club if it matches any selected type, or if none selected)
+    if (state.types.size > 0 && !state.types.has(c.type)) return false;
     return true;
   });
 }
@@ -469,13 +469,26 @@ document.getElementById('catChips').addEventListener('click', e => {
   render();
 });
 
-// Type chips
+// Type chips (multi-select toggle)
 document.getElementById('typeChips').addEventListener('click', e => {
   const chip = e.target.closest('[data-type]');
+  const clearBtn = document.getElementById('typeClear');
+  if (e.target === clearBtn || clearBtn.contains(e.target)) {
+    state.types.clear();
+    document.querySelectorAll('#typeChips [data-type]').forEach(c => c.classList.remove('active'));
+    clearBtn.style.display = 'none';
+    render();
+    return;
+  }
   if (!chip) return;
-  document.querySelectorAll('#typeChips .chip').forEach(c => c.classList.remove('active'));
-  chip.classList.add('active');
-  state.type = chip.dataset.type;
+  if (state.types.has(chip.dataset.type)) {
+    state.types.delete(chip.dataset.type);
+    chip.classList.remove('active');
+  } else {
+    state.types.add(chip.dataset.type);
+    chip.classList.add('active');
+  }
+  clearBtn.style.display = state.types.size > 0 ? 'inline-block' : 'none';
   render();
 });
 
