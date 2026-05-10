@@ -1,0 +1,168 @@
+// Init Left Menu
+function initMetisMenu() {
+    $("#side-menu").metisMenu({
+        hashtag: true
+    });
+}
+
+// Init Responsivity Left Menu
+function initEnlarge() {
+    if (window.innerWidth < 1200) {
+        $('body').addClass('enlarged');
+		var buttonMenuMobile = document.getElementById("button-menu-mobile");
+		if (typeof buttonMenuMobile !== 'undefined' && buttonMenuMobile !== null) {
+	        buttonMenuMobile.setAttribute("aria-expanded", false);
+		}
+    } 
+    else if (!$("body").hasClass("enlarged--fix")) {
+        $('body').removeClass('enlarged');
+		var buttonMenuMobile = document.getElementById("button-menu-mobile");
+		if (typeof buttonMenuMobile !== 'undefined' && buttonMenuMobile !== null) {
+	        buttonMenuMobile.setAttribute("aria-expanded", true);
+		}
+        
+    } else {
+		// console.log('> checkpoint {ien.104}');
+		var buttonMenuMobile = document.getElementById("button-menu-mobile");
+		if (typeof buttonMenuMobile !== 'undefined' && buttonMenuMobile !== null) {
+	        buttonMenuMobile.setAttribute("aria-expanded", false);
+		}
+	}
+
+    var scrollTimeout;
+    var throttle = 100
+
+    $(window).on('resize', function () {
+        if (!scrollTimeout) {
+            scrollTimeout = setTimeout(function () {
+                if (window.innerWidth < 1200) {
+                    $('body').addClass('enlarged');
+                    toggleAriaExpanded("button-menu-mobile");
+                } else if (!$("body").hasClass("enlarged--fix")) {
+                    $('body').removeClass('enlarged');
+                    toggleAriaExpanded("button-menu-mobile");
+                }
+                scrollTimeout = null;
+            }, throttle);
+        }
+    });
+}
+
+// Init Scrolling Left Menu
+function initSlimscrollMenu() {
+    //SimpleScrollbar.initEl(document.querySelector('.slimscroll-menu'))
+    $('.slimscroll-menu').slimscroll({
+        height: 'auto',
+        position: 'right',
+        size: "10px",
+        color: '#9ea5ab',
+        railVisible: true,
+        alwaysVisible: true,
+        disableFadeOut: true,
+        wheelStep: 5,
+        railColor: '#777777',
+    });
+}
+
+// Init Collapse Left Menu
+function initLeftMenuCollapse() {
+	var buttonMenuMobileEpochClick = 0;
+	var keyboardTriggered = false;
+	var tabToSidebarAfterToggle = false;
+	var refocusTimer = null;
+
+    $('.button-menu-mobile').on('click', function (event) {
+        event.preventDefault();
+		if ((Date.now() - buttonMenuMobileEpochClick) < 1000) {
+			keyboardTriggered = false;
+			return;
+		}
+		buttonMenuMobileEpochClick = Date.now();
+
+        if (window.innerWidth < 1200) {
+            $("body").toggleClass("enlarged");
+        }
+        else if (window.innerWidth > 1200 && $("body").hasClass("enlarged--fix")) {
+
+            if (window.innerWidth > 1200 && window.innerWidth < 1500) {
+                // jAlert('Based on the size of your screen, the left menu might take up too much space, and distort the layout of the page. <br> Tip: Use CTRL - on your keyboard to adjust the display of your pages.', 'Hi!');
+            }
+
+            $("body").toggleClass("enlarged");
+            $("body").toggleClass("enlarged--fix");
+            saveSettings("student-menu-enlarged--fix", 0);
+        }
+        else {
+            $("body").toggleClass("enlarged");
+            $("body").toggleClass("enlarged--fix");
+            saveSettings("student-menu-enlarged--fix", 1);
+        }
+
+        toggleAriaExpanded("button-menu-mobile");
+
+		// CG-3848: After keyboard-triggered toggle, next Tab should jump to sidebar
+		tabToSidebarAfterToggle = keyboardTriggered;
+		keyboardTriggered = false;
+
+		if (tabToSidebarAfterToggle) {
+			a11yAnnounceToScreenReader("Press Tab to go to the navigation menu, or Escape to stay in the top bar.");
+		}
+
+		clearTimeout(refocusTimer);
+		refocusTimer = setTimeout(function () {
+			$('.button-menu-mobile').focus();
+		}, 100);
+    });
+
+	$('.button-menu-mobile').on('keydown', function (event) {
+		// CG-3848: Intercept Tab after keyboard-triggered toggle to jump to sidebar
+		if (event.which === 9 && !event.shiftKey && tabToSidebarAfterToggle) {
+			event.preventDefault();
+			tabToSidebarAfterToggle = false;
+			clearTimeout(refocusTimer);
+			setFocusToSidebar();
+			return;
+		}
+		// CG-3848: Escape cancels the sidebar redirect so next Tab goes to topbar controls
+		if (event.which === 27 && tabToSidebarAfterToggle) {
+			tabToSidebarAfterToggle = false;
+			clearTimeout(refocusTimer);
+			return;
+		}
+		// CG-3848: Set flag before native click fires on Enter/Space
+		if (event.which === 13 || event.which === 32) {
+			keyboardTriggered = true;
+		}
+	});
+
+	$('.button-menu-mobile').on('blur', function () {
+		tabToSidebarAfterToggle = false;
+		keyboardTriggered = false;
+	});
+
+	$('.button-menu-mobile').on('keyup', function (event) {
+		event.preventDefault();
+		if (event.which === 13 || event.which === 32) {
+			$('.button-menu-mobile').click();
+		}
+    });
+}
+
+
+
+// JS for left side menu
+(function ($) {
+
+    'use strict';
+
+    function init() {
+        initMetisMenu();
+        initSlimscrollMenu();
+        initLeftMenuCollapse();
+        initEnlarge();
+    }
+
+    init();
+
+})(jQuery)
+

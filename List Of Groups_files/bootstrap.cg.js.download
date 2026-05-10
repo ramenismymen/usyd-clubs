@@ -1,0 +1,62 @@
+/* ========================================================================
+ * CampusGroups Bootstrap Extensions
+ * Extends Bootstrap 3.3.7 dropdown with explicit open() and close() methods
+ * Requires: bootstrap.js (loaded first)
+ * ======================================================================== */
+
++function ($) {
+  'use strict';
+
+  var Dropdown = $.fn.dropdown.Constructor;
+  var backdrop = '.dropdown-backdrop';
+
+  Dropdown.prototype.open = function () {
+    var $this = $(this);
+
+    if ($this.is('.disabled, :disabled')) return;
+
+    var $parent = $this.parent();
+    if ($parent.hasClass('open')) return;
+
+    var relatedTarget = { relatedTarget: this };
+    var e = $.Event('show.bs.dropdown', relatedTarget);
+    $parent.trigger(e);
+
+    if (e.isDefaultPrevented()) return;
+
+    if ('ontouchstart' in document.documentElement && !$parent.closest('.navbar-nav').length) {
+      $(document.createElement('div'))
+        .addClass('dropdown-backdrop')
+        .insertAfter($this)
+        .on('click', function () { $this.dropdown('close'); });
+    }
+
+    $this
+      .trigger('focus')
+      .attr('aria-expanded', 'true');
+
+    $parent
+      .addClass('open')
+      .trigger($.Event('shown.bs.dropdown', relatedTarget));
+  };
+
+  Dropdown.prototype.close = function () {
+    $(backdrop).remove();
+    $('[data-toggle="dropdown"]').each(function () {
+      var $this         = $(this);
+      var $parent       = $this.parent();
+      var relatedTarget = { relatedTarget: this };
+
+      if (!$parent.hasClass('open')) return;
+
+      $parent.trigger(e = $.Event('hide.bs.dropdown', relatedTarget));
+
+      var e;
+      if (e.isDefaultPrevented()) return;
+
+      $this.attr('aria-expanded', 'false');
+      $parent.removeClass('open').trigger($.Event('hidden.bs.dropdown', relatedTarget));
+    });
+  };
+
+}(jQuery);
